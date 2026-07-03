@@ -1,0 +1,178 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-bold text-lg text-slate-800 leading-tight">
+            {{ __('Mading Digital Agenda Sekolah') }}
+        </h2>
+    </x-slot>
+
+    <!-- Main Container (Removed py-6 wrapper to bring content closer to the title) -->
+    <div class="space-y-6" x-data="{ 
+        searchQuery: '', 
+        categoryTab: 'semua'
+    }">
+        
+        <!-- Welcome Greeting Banner (Premium Soft Gradient Card) -->
+        <div class="bg-gradient-to-r from-emerald-50/60 to-[#FAF9F6]/40 border border-emerald-100/50 rounded-2xl p-6 shadow-xxs flex justify-between items-center gap-4">
+            <div class="space-y-2">
+                <div class="inline-flex items-center space-x-1.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase rounded-md tracking-wider px-2 py-0.5 border border-emerald-200/40">
+                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                    <span>Mading Siswa</span>
+                </div>
+                <h3 class="text-lg font-black text-slate-900 tracking-tight">Selamat Datang, {{ Auth::user()->nama_lengkap }}</h3>
+                <p class="text-xs text-slate-500 leading-relaxed max-w-xl">
+                    Portal kesiswaan Smekda. Pantau jadwal kegiatan belajar mengajar, pelaksanaan ujian, pengumuman OSIS, serta kegiatan ekstrakurikuler.
+                </p>
+            </div>
+            <!-- Right side live calendar date decoration -->
+            <div class="hidden sm:flex h-12 w-12 bg-white rounded-xl flex-col items-center justify-center font-bold text-xs border border-emerald-100 shadow-xxs shrink-0">
+                <span class="text-emerald-700 text-sm leading-none">{{ now()->format('d') }}</span>
+                <span class="text-xxs text-emerald-600 uppercase font-black tracking-tighter mt-0.5">{{ now()->translatedFormat('M') }}</span>
+            </div>
+        </div>
+
+        <!-- Filter & Search Panel -->
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 flex flex-col md:flex-row gap-4 items-center justify-between">
+            <!-- Search -->
+            <div class="w-full md:w-80 relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+                    <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </span>
+                <input x-model="searchQuery" type="text" placeholder="Cari kegiatan atau lokasi..." 
+                       class="pl-9 block w-full rounded-lg border-slate-300 focus:border-emerald-500 focus:ring focus:ring-emerald-200 focus:ring-opacity-50 text-sm py-2">
+            </div>
+
+            <!-- Category Tabs -->
+            <div class="flex bg-slate-100 p-1 rounded-lg space-x-1 w-full md:w-auto overflow-x-auto">
+                <button @click="categoryTab = 'semua'" :class="categoryTab === 'semua' ? 'bg-white text-slate-900 shadow-xs border border-slate-200' : 'text-slate-500 hover:text-slate-800'" class="px-4 py-1.5 rounded-md text-xs font-bold transition cursor-pointer whitespace-nowrap">Semua</button>
+                <button @click="categoryTab = 'akademik'" :class="categoryTab === 'akademik' ? 'bg-white text-emerald-855 shadow-xs border border-slate-200' : 'text-slate-500 hover:text-emerald-700'" class="px-4 py-1.5 rounded-md text-xs font-bold transition cursor-pointer whitespace-nowrap">Akademik</button>
+                <button @click="categoryTab = 'administratif'" :class="categoryTab === 'administratif' ? 'bg-white text-amber-855 shadow-xs border border-slate-200' : 'text-slate-500 hover:text-amber-700'" class="px-4 py-1.5 rounded-md text-xs font-bold transition cursor-pointer whitespace-nowrap">Administratif</button>
+                <button @click="categoryTab = 'umum'" :class="categoryTab === 'umum' ? 'bg-white text-emerald-855 shadow-xs border border-slate-200' : 'text-slate-500 hover:text-emerald-700'" class="px-4 py-1.5 rounded-md text-xs font-bold transition cursor-pointer whitespace-nowrap">Umum</button>
+            </div>
+        </div>
+
+        <!-- Single Spacious Agenda Container Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-xs p-6 sm:p-8 space-y-6">
+            <div class="border-b border-slate-100 pb-4">
+                <h4 class="font-extrabold text-sm text-slate-900">Lini Masa Mading Digital</h4>
+                <p class="text-xxs text-slate-400 mt-0.5">Daftar agenda kegiatan akademik Smekda untuk para siswa.</p>
+            </div>
+
+            @if($agendas->isEmpty())
+                <div class="py-12 text-center text-slate-500 italic text-sm">
+                    Belum ada agenda sekolah khusus yang dipublikasikan saat ini.
+                </div>
+            @else
+                <!-- Timeline List (Spacious & borderless rows) -->
+                <div class="divide-y divide-slate-100">
+                    @foreach($agendas as $agenda)
+                        <div x-show="(searchQuery === '' || '{{ strtolower($agenda->judul) }}'.includes(searchQuery.toLowerCase()) || '{{ strtolower($agenda->lokasi ?? '') }}'.includes(searchQuery.toLowerCase())) && (categoryTab === 'semua' || categoryTab === '{{ $agenda->kategori }}')" 
+                             class="py-5 first:pt-0 last:pb-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                             style="display: flex;">
+                            <div class="flex items-center space-x-4">
+                                <!-- Calendar Block -->
+                                <div class="h-10 w-10 bg-emerald-50 text-emerald-700 rounded-xl flex flex-col items-center justify-center font-bold text-xs shrink-0">
+                                    <span class="leading-none text-xs">{{ $agenda->tanggal_mulai->format('d') }}</span>
+                                    <span class="text-[9px] uppercase font-black tracking-tighter mt-0.5">{{ $agenda->tanggal_mulai->translatedFormat('M') }}</span>
+                                </div>
+                                <!-- Title & Details -->
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        @if($agenda->kategori === 'akademik')
+                                            <span class="px-2 py-0.5 text-[9px] font-bold rounded bg-emerald-50 text-emerald-700">Akademik</span>
+                                        @elseif($agenda->kategori === 'administratif')
+                                            <span class="px-2 py-0.5 text-[9px] font-bold rounded bg-amber-50 text-amber-700">Administratif</span>
+                                        @else
+                                            <span class="px-2 py-0.5 text-[9px] font-bold rounded bg-blue-50 text-blue-700">Umum</span>
+                                        @endif
+                                        <span class="text-[10px] text-slate-400 font-semibold">• {{ $agenda->tanggal_mulai->format('H:i') }} WIB • {{ $agenda->lokasi ?? '-' }}</span>
+                                    </div>
+                                    <h5 class="font-extrabold text-slate-800 text-sm mt-1">{{ $agenda->judul }}</h5>
+                                </div>
+                            </div>
+                            <!-- Actions -->
+                            <div class="flex items-center space-x-2 shrink-0 self-end sm:self-center">
+                                <a href="{{ route('agendas.show', $agenda) }}" class="text-xs font-bold text-emerald-600 hover:text-emerald-950 transition">Detail Lengkap &rarr;</a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
+        <!-- Bottom Grid: Milestones & Stats Breakdown -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Statistik Distribusi Agenda -->
+            <div class="space-y-3">
+                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Distribusi Kategori Agenda</h4>
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span class="text-xxs font-bold text-slate-600">Agenda Akademik</span>
+                        </div>
+                        <span class="text-xs font-extrabold text-slate-800">{{ $agendas->where('kategori', 'akademik')->count() }} Kegiatan</span>
+                    </div>
+                    <div class="flex items-center justify-between border-t border-slate-50 pt-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            <span class="text-xxs font-bold text-slate-600">Administratif</span>
+                        </div>
+                        <span class="text-xs font-extrabold text-slate-800">{{ $agendas->where('kategori', 'administratif')->count() }} Kegiatan</span>
+                    </div>
+                    <div class="flex items-center justify-between border-t border-slate-50 pt-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                            <span class="text-xxs font-bold text-slate-600">Umum & Kegiatan Sekolah</span>
+                        </div>
+                        <span class="text-xs font-extrabold text-slate-800">{{ $agendas->where('kategori', 'umum')->count() }} Kegiatan</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kalender Milestone & Agenda Utama Smekda -->
+            <div class="lg:col-span-2 space-y-3">
+                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Milestone & Agenda Utama Smekda</h4>
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+                    @php
+                    $milestones = [
+                        [
+                            'judul' => 'Penilaian Akhir Semester (PAS) Ganjil',
+                            'deskripsi' => 'Ujian evaluasi teori bersama seluruh tingkat kelas.',
+                            'waktu' => 'Desember 2026'
+                        ],
+                        [
+                            'judul' => 'Ujian Kompetensi Keahlian (UKK) Produktif',
+                            'deskripsi' => 'Ujian praktik kejuruan akhir kelas XII.',
+                            'waktu' => 'Februari 2027'
+                        ],
+                        [
+                            'judul' => 'Penerimaan Peserta Didik Baru (PPDB)',
+                            'deskripsi' => 'Pendaftaran calon siswa baru tahun ajaran baru.',
+                            'waktu' => 'Mei - Juni 2027'
+                        ]
+                    ];
+                    @endphp
+
+                    @if(empty($milestones))
+                        <div class="py-6 text-center text-slate-450 italic text-xs">
+                            Belum ada milestone agenda sekolah saat ini.
+                        </div>
+                    @else
+                        <div class="divide-y divide-slate-100">
+                            @foreach($milestones as $milestone)
+                                <div class="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between text-xxs gap-4">
+                                    <div>
+                                        <p class="font-extrabold text-slate-800 text-xs">{{ $milestone['judul'] }}</p>
+                                        <p class="text-slate-450 mt-0.5">{{ $milestone['deskripsi'] }}</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-slate-655 font-bold shrink-0">{{ $milestone['waktu'] }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+    </div>
+</x-app-layout>
